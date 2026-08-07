@@ -1,0 +1,46 @@
+networks:
+  vacation-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: vacation_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - vacation-net
+    restart: unless-stopped
+
+  backend:
+    image: joel2kc/dream-vacation-backend:latest
+    container_name: vacation_backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      PORT: ${PORT}
+    ports:
+      - "3001:3001"
+    depends_on:
+      - db
+    networks:
+      - vacation-net
+    restart: unless-stopped
+
+  frontend:
+    image: joel2kc/dream-vacation-frontend:latest
+    container_name: vacation_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - vacation-net
+    restart: unless-stopped
